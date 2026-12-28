@@ -1,0 +1,91 @@
+name: Publish Package
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# Runs only when the repository variable PUBLISH_ENABLED is 'true'.
+# npm accepts it by trusted publishing (OIDC), so there is no token: on npmjs.com
+# the package names this repository and this file, publish.yml, as its publisher.
+jobs:
+  # Nothing reaches npm without the suite passing.
+  verify:
+    name: Verify
+    if: "vars.PUBLISH_ENABLED == 'true' && !contains(github.event.head_commit.message, 'chore: release')"
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish
+    if: "vars.PUBLISH_ENABLED == 'true' && !contains(github.event.head_commit.message, 'chore: release')"
+    needs: verify
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write # the release commit and its tag
+      id-token: write # the identity npm checks
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: Update Npm
+        run: |
+          npm install --global npm@^11.5.1
+          npm --version
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Determine Bump Type
+        id: bump-type
+        run: |
+          LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || git rev-list --max-parents=0 HEAD)
+          COMMITS=$(git log "${LAST_TAG}..HEAD" --pretty=format:"%s%n%b" 2>/dev/null || git log --pretty=format:"%s%n%b")
+
+          BUMP="patch"
+          if echo "$COMMITS" | grep -qE "(BREAKING CHANGE|^[a-z]+(\([^)]+\))?!:)"; then
+            BUMP="major"
+          elif echo "$COMMITS" | grep -qE "^feat(\([^)]+\))?:"; then
+            BUMP="minor"
+          fi
+
+          echo "bump=$BUMP" >> "$GITHUB_OUTPUT"
+
+      - name: Bump Version And Tag
+        run: |
+          pnpm version ${{ steps.bump-type.outputs.bump }} --message "chore: release %s"
+          git push origin main --follow-tags
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm run build
+
+      # pnpm packs, so workspace and publishConfig rules apply; npm publishes, because
+      # it is the one that speaks OIDC. Provenance comes with it.
+      - name: Pack
+        run: |
+          mkdir -p "$RUNNER_TEMP/package"
+          pnpm pack --pack-destination "$RUNNER_TEMP/package"
+
+      - name: Publish To Npm
+        run: npm publish "$RUNNER_TEMP"/package/*.tgz --access public
