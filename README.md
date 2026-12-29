@@ -89,6 +89,17 @@ and of every client's `redirectUris` (`https://…` or a native app's
 Version 2 removed `redirectResponseSchema`; see `src/OAUTH.md`, *The next
 step*.
 
+## Native apps and social sign-in
+
+- **An app's sign-in never ends in a page.** A request with an `Origin` that
+  names an app's `transaction_id` is refused, on every route.
+  `allowNativeTransactionInBrowser: true` turns the guard off.
+- **A social token belongs to one sign-in.** The page asks the provider for
+  `transactionNonceOf(transactionId)` (`/contract`); the API checks it with
+  `providerNonceOf(transaction)`.
+- **The app's routes in your contract.** Spread `oauthNativeRoutes`
+  (`@turystack/nestjs-oauth/routes`) into it.
+
 ## More than one API process
 
 The default store keeps transactions and codes in memory: one process only.

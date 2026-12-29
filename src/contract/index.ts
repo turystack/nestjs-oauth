@@ -16,3 +16,4 @@ export {
 	redirectOrigins,
 	resetRedirectOrigins,
 } from '@/contract/redirect-origins.js'
+export { transactionNonceOf } from '@/contract/transaction-nonce.js'

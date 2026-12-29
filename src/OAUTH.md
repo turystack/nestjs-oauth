@@ -73,6 +73,7 @@ export class AppModule {}
 | `refreshTimeToLiveSeconds` | `number` | No | Seconds the refresh cookie lives. Default `604800` |
 | `refreshTokenSecret` | `string` | With a native client and `sessions` | Derives an app's next refresh token from the one it presents. 32 characters or more, the same on every process; `AccessModule`'s `secret` serves. Missing or shorter, the boot fails |
 | `cookie` | `OAuthCookieOptions` | No | Names, domain, `SameSite`, `Secure`, and `perClient` — see *Cookies per client* |
+| `allowNativeTransactionInBrowser` | `boolean` | No | Lets a page go on with a sign-in an app started. Default `false` — see *Native apps* |
 | `store` | `Type<OAuthCodeStore>` | No | Replaces the in-memory store. **Required for more than one API process**: `PostgresqlOAuthCodeStore` (`/postgresql`) or `RedisOAuthCodeStore` (`/redis`). Works in both forms: the factory's `store` is built once the factory runs, with its dependencies injected and its lifecycle hooks called |
 | `sessions` | `Type<OAuthSessionLedger>` | No | The product's session ledger — see *Sessions kept by the product*. Built like `store`, in either form |
 
@@ -121,9 +122,12 @@ app  →  POST /api/v1/auth/session:refresh   this package rotates the token
   `Cache-Control: no-store` (`@Header('Cache-Control', 'no-store')`), and
   nothing logs it.
 - **A page must not finish an app's sign-in.** Whoever holds a `transaction_id`
-  can finish it, and `readTransaction` and `readIdentification` read both
-  flows. A route that serves the sign-in page refuses `flow: 'session'` as
-  expired.
+  can finish it, and a link to the sign-in page would hand its victim's session
+  to whoever started the transaction. `OAuthModule` registers
+  `OAuthNativeTransactionGuard` for every route, yours included: a request with
+  an `Origin` that names an app's `transaction_id`, in the body or in the query,
+  is refused as `oauth.invalid_grant`. `allowNativeTransactionInBrowser: true`
+  turns it off.
 - **A refresh may be repeated, at once or hours later.** With a session ledger,
   the same token is answered with the same successor until that successor is
   used, so an app whose answer was lost sends the request again and refreshes
@@ -206,6 +210,29 @@ it.
 | `allowRedirectOrigins(origins: readonly string[]): void` | Adds origins a sign-in may end on — `http(s)` origins (`https://console.acme.com`) or private-use schemes in reverse-domain form (`br.com.acme.member:`). Accumulates, keeps each once, throws on an entry that is neither and then adds nothing |
 | `redirectOrigins(): readonly string[]` | The origins registered so far |
 | `resetRedirectOrigins(): void` | Empties the registry — tests only |
+| `transactionNonceOf(transactionId): Promise<string>` | The `nonce` the sign-in page asks Google or Apple for: the base64url SHA-256 of the `transaction_id` |
+
+The API asks for that same nonce with `providerNonceOf(transaction)`, from the
+root entry — `undefined` for a sign-in an app started, whose device SDK carries
+none:
+
+```ts
+await socialAuth.resolveIdentity('google', idToken, {
+  nonce: await providerNonceOf(transaction),
+})
+```
+
+### The native routes in the project's contract: `@turystack/nestjs-oauth/routes`
+
+`oauthNativeRoutes` declares `POST /transactions` and `POST /session:refresh`,
+which `OAuthModule` serves, with their mocks and errors. Spread them into the
+contract's routes and the generated clients carry them:
+
+```ts
+import { oauthNativeRoutes } from '@turystack/nestjs-oauth/routes'
+
+export const routes = [...oauthNativeRoutes, ...accountRoutes]
+```
 
 `OAuthController` declares its routes with these same schemas. The wire names
 (`transaction_id`, `next_action`) are the protocol's and do not change.

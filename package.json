@@ -30,6 +30,11 @@
 			"types": "./dist/redis.d.ts",
 			"import": "./dist/redis.js",
 			"default": "./dist/redis.js"
+		},
+		"./routes": {
+			"types": "./dist/routes.d.ts",
+			"import": "./dist/routes.js",
+			"default": "./dist/routes.js"
 		}
 	},
 	"publishConfig": {

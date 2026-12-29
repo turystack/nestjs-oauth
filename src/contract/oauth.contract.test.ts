@@ -130,6 +130,7 @@ describe('@turystack/nestjs-oauth/contract', () => {
 			'sessionTokensResponseSchema',
 			'tokenRequestSchema',
 			'transactionIdSchema',
+			'transactionNonceOf',
 			'transactionRequestSchema',
 			'transactionResponseSchema',
 			'transactionSchema',

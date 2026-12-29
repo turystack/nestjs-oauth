@@ -1,5 +1,5 @@
 import { type DynamicModule, Module, type Provider } from '@nestjs/common'
-import { ModuleRef } from '@nestjs/core'
+import { APP_GUARD, ModuleRef } from '@nestjs/core'
 import { ConfigService } from '@turystack/nestjs-config'
 
 import { COOKIE_CLIENT_ID } from '@/cookies.js'
@@ -9,6 +9,7 @@ import {
 	OAUTH_SESSION_LEDGER,
 } from '@/oauth.constants.js'
 import { OAuthController } from '@/oauth.controller.js'
+import { OAuthNativeTransactionGuard } from '@/oauth.native-transaction.guard.js'
 import { OAuthService, OAuthSessionService } from '@/oauth.service.js'
 import type {
 	OAuthCodeStore,
@@ -205,6 +206,10 @@ export class OAuthModule {
 			ledgerProvider,
 			OAuthService,
 			OAuthSessionService,
+			{
+				provide: APP_GUARD,
+				useClass: OAuthNativeTransactionGuard,
+			},
 		]
 	}
 }

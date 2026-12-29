@@ -18,6 +18,8 @@ export {
 } from '@/oauth.constants.js'
 export { OAuthController } from '@/oauth.controller.js'
 export { OAuthModule } from '@/oauth.module.js'
+export { OAuthNativeTransactionGuard } from '@/oauth.native-transaction.guard.js'
+export { providerNonceOf } from '@/oauth.provider-nonce.js'
 export {
 	hashRefreshToken,
 	OAuthService,

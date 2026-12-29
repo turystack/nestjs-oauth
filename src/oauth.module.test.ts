@@ -1,4 +1,5 @@
 import { Global, Injectable, Module, type OnModuleInit } from '@nestjs/common'
+import { ApplicationConfig } from '@nestjs/core'
 import { Test } from '@nestjs/testing'
 import {
 	AccessModule,
@@ -11,6 +12,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { OAUTH_CODE_STORE, OAUTH_OPTIONS } from '@/oauth.constants.js'
 import { OAuthController } from '@/oauth.controller.js'
 import { OAuthModule } from '@/oauth.module.js'
+import { OAuthNativeTransactionGuard } from '@/oauth.native-transaction.guard.js'
 import { OAuthService, OAuthSessionService } from '@/oauth.service.js'
 import type { OAuthCodeStore } from '@/oauth.types.js'
 
@@ -431,5 +433,15 @@ describe('OAuthModule, the origins a sign-in may end on', () => {
 			),
 		).rejects.toThrow("[allowRedirectOrigins] 'myapp:'")
 		expect(redirectOrigins()).toEqual([])
+	})
+})
+
+describe('the guard of the sign-in an app started', () => {
+	it('stands in front of every route of the application', async () => {
+		const moduleRef = await createModule()
+
+		expect(moduleRef.get(ApplicationConfig).getGlobalGuards()).toContainEqual(
+			expect.any(OAuthNativeTransactionGuard),
+		)
 	})
 })

@@ -81,6 +81,13 @@ export type OAuthOptions = {
 	 */
 	refreshTokenSecret?: string
 	cookie?: OAuthCookieOptions
+	/**
+	 * Lets a browser go on with a sign-in an app started. Default `false`: a
+	 * request with an `Origin` that names an app's `transaction_id` is refused
+	 * as `oauth.invalid_grant`, on every route, or a link to the sign-in page
+	 * would hand its victim's session to whoever started the transaction.
+	 */
+	allowNativeTransactionInBrowser?: boolean
 }
 
 export type OAuthModuleOptions = OAuthOptions & {
