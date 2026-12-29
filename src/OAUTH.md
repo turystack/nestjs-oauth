@@ -526,11 +526,11 @@ through the repository `DatabaseModule` provides, so a call inside a
 `@Transactional` operation runs on its transaction.
 
 ```ts
-// packages/database/src/database.schema.ts
+// packages/database/src/schema/database.ts
 import { oauthStoreTables } from '@turystack/nestjs-oauth/postgresql'
 
 export const databaseSchema = defineDatabaseSchema((schema) => ({
-  user: schema.table({ … }),
+  ...iamTables(schema),
   ...oauthStoreTables(schema),
 }))
 
